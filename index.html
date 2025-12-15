@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Red Black Store</title>
+
+<style>
+:root{
+    --vermelho:#b30000;
+    --preto:#0b0b0b;
+    --cinza:#1a1a1a;
+    --branco:#ffffff;
+}
+
+*{box-sizing:border-box;}
+
+body{
+    margin:0;
+    font-family:Arial, Helvetica, sans-serif;
+    background:var(--preto);
+    color:var(--branco);
+}
+
+header{
+    background:linear-gradient(90deg,var(--preto),var(--vermelho));
+    padding:20px;
+    text-align:center;
+}
+
+header h1{
+    margin:0;
+    letter-spacing:2px;
+}
+
+.container{
+    max-width:1100px;
+    margin:auto;
+    padding:20px;
+}
+
+.produtos{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:20px;
+}
+
+.produto{
+    background:var(--cinza);
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:0 0 15px rgba(255,0,0,.2);
+}
+
+.produto img{
+    width:100%;
+    height:180px;
+    object-fit:cover;
+}
+
+.produto .info{
+    padding:15px;
+}
+
+.preco{
+    font-size:18px;
+    font-weight:bold;
+    color:#ff4d4d;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:6px;
+    background:var(--vermelho);
+    color:white;
+    font-size:15px;
+    cursor:pointer;
+    margin-top:10px;
+}
+
+button:hover{
+    opacity:.85;
+}
+
+.carrinho{
+    background:var(--cinza);
+    margin-top:30px;
+    padding:20px;
+    border-radius:10px;
+}
+
+.item{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:6px;
+}
+
+.item button{
+    width:auto;
+    background:#ff1a1a;
+    padding:4px 8px;
+}
+
+input{
+    width:100%;
+    padding:10px;
+    margin-top:8px;
+    border-radius:5px;
+    border:none;
+}
+
+.total{
+    font-size:18px;
+    margin-top:10px;
+}
+
+.pix{
+    background:#2a0000;
+    padding:15px;
+    margin-top:15px;
+    border-radius:8px;
+}
+
+.admin{
+    background:#111;
+    padding:20px;
+    border-radius:10px;
+    margin-top:30px;
+}
+
+.hidden{display:none;}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>RED BLACK STORE</h1>
+<p>Pagamento exclusivo via PIX</p>
+</header>
+
+<div class="container">
+
+<!-- PRODUTOS -->
+<div class="produtos">
+<div class="produto">
+<img src="https://via.placeholder.com/400">
+<div class="info">
+<h3>Camiseta Street</h3>
+<p class="preco">R$ 80,00</p>
+<button onclick="add('Camiseta Street',80)">Adicionar</button>
+</div>
+</div>
+
+<div class="produto">
+<img src="https://via.placeholder.com/400">
+<div class="info">
+<h3>Tênis Premium</h3>
+<p class="preco">R$ 200,00</p>
+<button onclick="add('Tênis Premium',200)">Adicionar</button>
+</div>
+</div>
+</div>
+
+<!-- CARRINHO -->
+<div class="carrinho">
+<h2>Carrinho</h2>
+<div id="itens"></div>
+
+<input id="cupom" placeholder="Cupom de desconto">
+<button onclick="aplicarCupom()">Aplicar cupom</button>
+
+<p class="total">
+Total: R$ <span id="total">0.00</span>
+</p>
+
+<button onclick="pagarPix()">Pagar com PIX</button>
+
+<div id="pixBox" class="pix hidden">
+<p><strong>Chave PIX:</strong></p>
+<p>seu-pix@email.com</p>
+<p>Valor: R$ <span id="valorPix"></span></p>
+</div>
+</div>
+
+<!-- LOGIN ADMIN -->
+<div class="admin">
+<h2>Área Administrativa</h2>
+
+<input id="senhaAdm" placeholder="Senha da ADM">
+<button onclick="loginAdm()">Entrar</button>
+
+<div id="painelAdm" class="hidden">
+<h3>Saldo da loja</h3>
+<p>R$ <span id="saldo">0.00</span></p>
+
+<h3>Criar cupom</h3>
+<input id="novoCupom" placeholder="Nome do cupom">
+<input id="descontoCupom" placeholder="Desconto em %">
+<button onclick="criarCupom()">Criar</button>
+
+<h3>Cupons ativos</h3>
+<ul id="listaCupons"></ul>
+</div>
+</div>
+
+</div>
+
+<script>
+let carrinho=[];
+let total=0;
+let saldo=0;
+let desconto=0;
+
+let cupons = {
+    PROMO10:10
+};
+
+function add(nome,preco){
+    carrinho.push({nome,preco});
+    total+=preco;
+    atualizar();
+}
+
+function atualizar(){
+    const itens=document.getElementById("itens");
+    itens.innerHTML="";
+    carrinho.forEach((i,idx)=>{
+        itens.innerHTML+=`
+        <div class="item">
+        <span>${i.nome}</span>
+        <span>R$ ${i.preco}
+        <button onclick="remover(${idx})">X</button>
+        </span>
+        </div>`;
+    });
+    document.getElementById("total").innerText=(total-total*(desconto/100)).toFixed(2);
+}
+
+function remover(i){
+    total-=carrinho[i].preco;
+    carrinho.splice(i,1);
+    atualizar();
+}
+
+function aplicarCupom(){
+    let c=document.getElementById("cupom").value.toUpperCase();
+    if(cupons[c]){
+        desconto=cupons[c];
+        alert("Cupom aplicado: "+desconto+"%");
+        atualizar();
+    }else{
+        alert("Cupom inválido");
+    }
+}
+
+function pagarPix(){
+    if(carrinho.length===0){
+        alert("Carrinho vazio");
+        return;
+    }
+    let valorFinal=(total-total*(desconto/100));
+    saldo+=valorFinal;
+    document.getElementById("valorPix").innerText=valorFinal.toFixed(2);
+    document.getElementById("pixBox").classList.remove("hidden");
+}
+
+function loginAdm(){
+    let senha=document.getElementById("senhaAdm").value;
+    if(senha==="loja.app.si123"){
+        document.getElementById("painelAdm").classList.remove("hidden");
+        atualizarAdm();
+    }else{
+        alert("Senha incorreta");
+    }
+}
+
+function criarCupom(){
+    let nome=document.getElementById("novoCupom").value.toUpperCase();
+    let desc=parseInt(document.getElementById("descontoCupom").value);
+    if(nome && desc){
+        cupons[nome]=desc;
+        atualizarAdm();
+    }
+}
+
+function atualizarAdm(){
+    document.getElementById("saldo").innerText=saldo.toFixed(2);
+    const lista=document.getElementById("listaCupons");
+    lista.innerHTML="";
+    for(let c in cupons){
+        lista.innerHTML+=`<li>${c} - ${cupons[c]}%</li>`;
+    }
+}
+</script>
+
+</body>
+</html>
